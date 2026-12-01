@@ -22,6 +22,7 @@ jobs:
       - run: pnpm test
       - run: pnpm test:native
       - run: pnpm test:visual:export-snapshots
+      - uses: android-actions/setup-android@v3
       - name: Validate and package native comparison fixtures
         shell: bash
         run: |
