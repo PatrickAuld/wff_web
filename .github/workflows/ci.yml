@@ -26,12 +26,12 @@ jobs:
         shell: bash
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
-          base=https://github.com/google/watchface/releases/download/latest
-          curl -fsSL "$base/wff-validator.jar" -o "$RUNNER_TEMP/validator.jar"
-          curl -fsSL "$base/memory-footprint.jar" -o "$RUNNER_TEMP/memory.jar"
+          base=https://api.github.com/repos/google/watchface/releases/assets
+          curl --retry 3 -fsSL -H "Accept: application/octet-stream" "$base/800984124?download=1" -o "$RUNNER_TEMP/validator.jar"
+          curl --retry 3 -fsSL -H "Accept: application/octet-stream" "$base/800984064?download=1" -o "$RUNNER_TEMP/memory.jar"
           (cd "$RUNNER_TEMP" && sha256sum -c <<'DIGESTS'
-          925e518ce99cd4762cd8e0813ecbe8a6016f2a17859782c3ce217d4961538682  validator.jar
-          b62b16a65245fa98e75463a8915a1de997358393f876bae4fae09bf001111bbb  memory.jar
+          6ef308dbc306a9187b5b1f4997a662eb57e26ac3650cebbf2ab583cd38bb609e  validator.jar
+          1ec683365aee86627f0eb502b52fc71f71eff1872776edc5bc6ef7c7b37d28bc  memory.jar
           DIGESTS
           )
           python3 scripts/check-fixture-elements.py "$RUNNER_TEMP/validator.jar"
