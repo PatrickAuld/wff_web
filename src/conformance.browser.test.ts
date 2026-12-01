@@ -176,3 +176,19 @@ describe("non-complication v4 browser regressions", () => {
     expect(draws).toEqual([]); expect(await nonBlack(p)).toBe(0); await p.close();
   });
 });
+
+it("uses the part thumbnail before decoding an unavailable animation", async () => {
+  const p = await page();
+  const color = await p.evaluate(async () => {
+    const thumb = new OffscreenCanvas(2, 2), ctx = thumb.getContext("2d")!;
+    ctx.fillStyle = "lime"; ctx.fillRect(0, 0, 2, 2);
+    const canvas = document.querySelector("canvas")!;
+    const xml = '<WatchFace width="40" height="40"><Scene><PartAnimatedImage x="0" y="0" width="40" height="40"><Thumbnail resource="green"/><AnimationController play="TAP" beforePlaying="THUMBNAIL"/><AnimatedImage resource="missing" format="WEBP"/></PartAnimatedImage></Scene></WatchFace>';
+    const result = await (window as any).renderWatchFace(canvas, { xml, assets: new Map([["green", await (await thumb.convertToBlob()).arrayBuffer()]]) });
+    const pixel = () => Array.from(canvas.getContext("2d")!.getImageData(20, 20, 1, 1).data);
+    const before = pixel(); await result.update({ carouselPreview: true });
+    return [before, pixel()];
+  });
+  expect(color).toEqual([[0, 255, 0, 255], [0, 255, 0, 255]]);
+  await p.close();
+});

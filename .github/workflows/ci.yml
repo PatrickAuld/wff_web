@@ -21,3 +21,29 @@ jobs:
       - run: pnpm exec tsc --noEmit
       - run: pnpm test
       - run: pnpm test:native
+      - run: pnpm test:visual:export-snapshots
+      - name: Validate and package native comparison fixtures
+        shell: bash
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          base=https://github.com/google/watchface/releases/download/latest
+          curl -fsSL "$base/wff-validator.jar" -o "$RUNNER_TEMP/validator.jar"
+          curl -fsSL "$base/memory-footprint.jar" -o "$RUNNER_TEMP/memory.jar"
+          (cd "$RUNNER_TEMP" && sha256sum -c <<'DIGESTS'
+          925e518ce99cd4762cd8e0813ecbe8a6016f2a17859782c3ce217d4961538682  validator.jar
+          b62b16a65245fa98e75463a8915a1de997358393f876bae4fae09bf001111bbb  memory.jar
+          DIGESTS
+          )
+          python3 scripts/check-fixture-elements.py "$RUNNER_TEMP/validator.jar"
+          keytool -genkeypair -keyalg RSA -keystore "$RUNNER_TEMP/fixture.jks" -alias androiddebugkey -storepass android -keypass android -dname CN=Preview
+          for face in test/fixtures/*; do
+            python3 scripts/device_preflight.py "$face" --version "$(jq -r '.wffVersion // 4' "$face/fixture.json")" \
+              --build-tools "$ANDROID_HOME/build-tools/36.0.0" --android-jar "$ANDROID_HOME/platforms/android-36/android.jar" \
+              --validator "$RUNNER_TEMP/validator.jar" --memory-evaluator "$RUNNER_TEMP/memory.jar" \
+              --keystore "$RUNNER_TEMP/fixture.jks" --output "$RUNNER_TEMP/preflight/$(basename "$face")"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-fixture-preflight
+          path: ${{ runner.temp }}/preflight

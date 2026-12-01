@@ -21,7 +21,8 @@ async function main() {
           assets: fixture.assets,
           width: DEFAULTS.watchWidth,
           height: DEFAULTS.watchHeight,
-          time: new Date(scenario.time),
+          time: new Date(/Z|[+-]\d\d:\d\d$/i.test(scenario.time) ? scenario.time : scenario.time + "Z"),
+          timeZone: scenario.timeZone ?? "UTC", preview: scenario.preview,
           ambient: scenario.ambient,
         });
 
@@ -30,7 +31,7 @@ async function main() {
 
         const outPath = join(baselinesDir, `${scenario.name}.png`);
         await writeFile(outPath, png);
-        console.log(`  wrote ${fixtureDirName}/baselines/${scenario.name}.png`);
+        console.log(`  wrote ${fixtureDirName}/browser-snapshots/${scenario.name}.png`);
       }
     }
   } finally {

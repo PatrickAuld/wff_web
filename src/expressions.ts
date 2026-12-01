@@ -795,6 +795,17 @@ export function localizedDataSources(time: Date, config: Record<string, string |
   const utc = time.getTime();
   Object.assign(result.sources, { UTC_TIMESTAMP: utc, SECONDS_SINCE_EPOCH: Math.floor(utc / 1000), MINUTES_SINCE_EPOCH: Math.floor(utc / 60000), HOURS_SINCE_EPOCH: Math.floor(utc / 3600000), TIMEZONE_ID: zone, LANGUAGE_LOCALE_NAME: locale.replace(/-/g, "_") });
   const formatted = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: zone, calendar, ...options }).format(time);
+  const periodParts = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "numeric", hour12: true }).formatToParts(time);
+  const periodIndex = periodParts.findIndex(p => p.type === "dayPeriod");
+  const englishPeriod = result.sources.AMPM_STATE ? "PM" : "AM";
+  result.sources.AMPM_STRING = periodParts[periodIndex]?.value ?? englishPeriod;
+  result.sources.AMPM_STRING_ENG = englishPeriod;
+  result.sources.AMPM_STRING_SHORT = new Intl.Segmenter(locale).segment(String(result.sources.AMPM_STRING)).containing(0)?.segment ?? "";
+  result.sources.AMPM_POSITION = periodIndex < 0 ? -1 : Number(periodIndex > periodParts.findIndex(p => p.type === "hour"));
+  const language = new Intl.Locale(locale);
+  result.sources.LANGUAGE_CODE = language.language;
+  result.sources.LANGUAGE_COUNTRY_CODE = language.region ?? "";
+
   result.sources.DAY_OF_WEEK_F = formatted({ weekday: "long" }); result.sources.DAY_OF_WEEK_S = formatted({ weekday: "short" });
   result.sources.MONTH_F = formatted({ month: "long" }); result.sources.MONTH_S = formatted({ month: "short" });
   const field = (type: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: zone, calendar, ...options }).formatToParts(time).find(p => p.type === type)?.value;

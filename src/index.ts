@@ -1,3 +1,4 @@
+import { slotBounds } from "./slot-bounds.js";
 import { renderElement, type RenderContext } from "./shapes.js";
 import { localizedDataSources } from "./expressions.js";
 import { number } from "./attributes.js";
@@ -23,6 +24,10 @@ export interface RenderOptions {
   flavor?: string;
   complications?: Record<number, ComplicationData>;
   animate?: boolean;
+  carouselPreview?: boolean;
+  complicationOutlineColor?: string;
+  onComplicationTap?: (slotId: number) => void;
+  resolveProvider?: (slotId: number, policy: Readonly<Record<string, string>>) => ComplicationData | undefined;
   elapsedMs?: number;
   /** Preview device ambient transition window; Variant duration/startOffset are fractions of it. */
   ambientTransitionDurationMs?: number;
@@ -50,7 +55,7 @@ export interface RenderResult {
   stop: () => void;
 }
 const activeCanvases = new WeakMap<HTMLCanvasElement, RenderResult>();
-interface Hit { key: string; inverse: DOMMatrix; width: number; height: number; launch?: string }
+interface Hit { key: string; inverse: DOMMatrix; width: number; height: number; launch?: string; slotId?: number; clip?: Path2D }
 
 function stringsFromAssets(options: RenderOptions): Record<string, string> {
   const result: Record<string, string> = {};
@@ -73,13 +78,21 @@ export async function renderWatchFace(canvas: HTMLCanvasElement, initial: Render
   const hits: Hit[] = [];
   let hitClip: { path: Path2D; ctx: CanvasRenderingContext2D; scaleX: number; scaleY: number } | undefined;
   const result: RenderResult = { metadata: new Map(), accessibility: [], settings: [], activeComplicationSlotIds: [], update, tap, stop };
+  let parsedXml: string | undefined;
+  let parsed: Document;
   let wasVisible = options.visible !== false;
   let hiddenAt: number | undefined, pausedMs = 0, frameId = 0, timeAnchorElapsed = 0;
   async function draw(): Promise<void> {
     if (stopped) return;
     frameId++;
-    const doc = new DOMParser().parseFromString(options.xml, "text/xml"), root = doc.documentElement;
-    if (root.tagName === "parsererror" || root.querySelector("parsererror")) throw new Error("Invalid WFF XML: " + root.textContent?.slice(0, 200));
+    if (parsedXml !== options.xml) {
+      const source = new DOMParser().parseFromString(options.xml, "text/xml");
+      const error = source.querySelector("parsererror");
+      if (error) throw new Error("Invalid WFF XML: " + error.textContent?.slice(0, 200));
+      parsed = source;
+      parsedXml = options.xml;
+    }
+    const doc = parsed.cloneNode(true) as Document, root = doc.documentElement;
     const xmlWidth = number(root, "width", 450), xmlHeight = number(root, "height", 450);
     const width = options.width ?? xmlWidth, height = options.height ?? xmlHeight;
     if (![xmlWidth, xmlHeight, width, height].every(v => Number.isFinite(v) && v > 0)) throw new Error("WatchFace dimensions must be positive finite numbers");
@@ -112,7 +125,19 @@ export async function renderWatchFace(canvas: HTMLCanvasElement, initial: Render
     if (!scene) return;
     if (!scene.hasAttribute("width")) scene.setAttribute("width", String(xmlWidth));
     if (!scene.hasAttribute("height")) scene.setAttribute("height", String(xmlHeight));
-    const contexts = prepareScene(scene, expressionCtx, options.ambient ?? false, elapsed, states, options.ambientTransitionDurationMs, { activeSlotIds: new Set(config.activeComplicationSlotIds), data: options.complications ?? {} });
+    const slotData = { ...options.complications };
+    const activeSlots = new Set(config.activeComplicationSlotIds);
+    for (const slot of scene.querySelectorAll("ComplicationSlot")) {
+      const id = Number(slot.getAttribute("slotId"));
+      if (!activeSlots.has(id) || slotData[id]) continue;
+      const policy = config.providerPolicies.get(id);
+      const resolved = policy && options.resolveProvider?.(id, policy);
+      if (resolved) slotData[id] = resolved;
+      else if (options.complicationOutlineColor || options.onComplicationTap) slotData[id] = { type: "EMPTY" };
+    }
+    const outlines: Path2D[] = [];
+    const slotClips = new WeakMap<Element, Path2D>();
+    const contexts = prepareScene(scene, expressionCtx, options.ambient ?? false, elapsed, states, options.ambientTransitionDurationMs, { activeSlotIds: activeSlots, data: slotData });
     await loadFonts(doc, options.assets ?? new Map());
     ctx.resetTransform(); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.save();
     try {
@@ -123,12 +148,24 @@ export async function renderWatchFace(canvas: HTMLCanvasElement, initial: Render
       ctx.clip(clip); hitClip = { path: clip, ctx, scaleX: width / xmlWidth, scaleY: height / xmlHeight };
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       ctx.fillStyle = parseColor(scene.getAttribute("backgroundColor") ?? "#000000"); ctx.fillRect(0, 0, xmlWidth, xmlHeight);
-      const renderCtx: RenderContext = { expressionCtx, contexts, ambient: options.ambient ?? false, assets: options.assets ?? new Map(), elapsedMs: elapsed, frameId, events, imageStates, photos: options.photos, random: options.random,
+      const renderCtx: RenderContext = { expressionCtx, contexts, carouselPreview: options.carouselPreview, ambient: options.ambient ?? false, assets: options.assets ?? new Map(), elapsedMs: elapsed, frameId, events, imageStates, photos: options.photos, random: options.random,
         register(target, el, local) {
           const w = number(el, "width"), h = number(el, "height"), transform = local.basis ? local.basis.multiply(target.getTransform()) : target.getTransform();
           const launch = el.querySelector(":scope > Launch")?.getAttribute("target") ?? undefined;
-          const hasEvents = el.querySelector("Images, Photos, AnimatedImages, AnimationController");
-          if ((launch || hasEvents) && w > 0 && h > 0) hits.push({ key: el.getAttribute("data-wff-key") ?? "", inverse: transform.inverse(), width: w, height: h, launch });
+          const hasEvents = ["PartImage", "PartAnimatedImage"].includes(el.tagName) && el.querySelector("Images, Photos, AnimatedImages, AnimationController");
+          const slot = el.closest("ComplicationSlot");
+          if (slot === el) {
+            const path = new Path2D();
+            path.addPath(slotBounds(el), transform);
+            slotClips.set(el, path);
+            if (options.complicationOutlineColor && el.getAttribute("isCustomizable")?.toUpperCase() !== "FALSE") {
+              const outline = new Path2D();
+              outline.addPath(slotBounds(el, true), transform);
+              outlines.push(outline);
+            }
+          }
+          const slotId = slot === el && options.onComplicationTap ? number(el, "slotId") : undefined;
+          if ((launch || hasEvents || slotId !== undefined) && w > 0 && h > 0) hits.push({ key: el.getAttribute("data-wff-key") ?? "", inverse: transform.inverse(), width: w, height: h, launch, slotId, clip: slot ? slotClips.get(slot) : undefined });
           const reader = el.querySelector(":scope > ScreenReader");
           if (reader) {
             const id = reader.getAttribute("stringId") ?? "";
@@ -141,6 +178,11 @@ export async function renderWatchFace(canvas: HTMLCanvasElement, initial: Render
         },
       };
       await renderElement(ctx, scene, renderCtx);
+      if (options.complicationOutlineColor) {
+        ctx.resetTransform();
+        ctx.strokeStyle = parseColor(options.complicationOutlineColor);
+        for (const outline of outlines) ctx.stroke(outline);
+      }
       for (const state of imageStates.values()) if (state.lastSeen !== frameId && state.hiddenAt === undefined) state.hiddenAt = elapsed;
       if (result.accessibility.length) { canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", result.accessibility.map(a => a.text).join("; ")); }
       else canvas.removeAttribute("aria-label");
@@ -160,9 +202,11 @@ export async function renderWatchFace(canvas: HTMLCanvasElement, initial: Render
     if (stopped || options.ambient || options.visible === false) return;
     if (hitClip && !hitClip.ctx.isPointInPath(hitClip.path, x / hitClip.scaleX, y / hitClip.scaleY)) return;
     for (const hit of [...hits].reverse()) {
+      if (hit.clip && !hitClip?.ctx.isPointInPath(hit.clip, x, y)) continue;
       const point = hit.inverse.transformPoint({ x, y });
       if (point.x >= 0 && point.y >= 0 && point.x <= hit.width && point.y <= hit.height) {
         events.set(`TAP:${hit.key}`, (events.get(`TAP:${hit.key}`) ?? 0) + 1);
+        if (hit.slotId !== undefined) options.onComplicationTap?.(hit.slotId);
         if (hit.launch) options.onLaunch?.(hit.launch);
         await schedule(); return;
       }

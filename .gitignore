@@ -21,3 +21,5 @@ apk-template/local.properties
 .DS_Store
 
 test/fixtures/*/browser-snapshots/
+
+__pycache__/

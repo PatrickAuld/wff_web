@@ -1,0 +1,52 @@
+<WatchFace width="200" height="200">
+  <UserConfigurations>
+    <ListConfiguration id="layout" displayName="Layout" defaultValue="dial">
+      <ListOption id="dial" displayName="Dial" childSettingIds="label" complicationSlotIds="1 2 3"/>
+      <ListOption id="photo" displayName="Photo"/>
+    </ListConfiguration>
+    <BooleanConfiguration id="label" displayName="Label" defaultValue="TRUE"/>
+    <ColorConfiguration id="ink" displayName="Ink" defaultValue="light">
+      <ColorOption id="light" colors="#FFFFFF"/>
+    </ColorConfiguration>
+    <PhotosConfiguration id="album" displayName="Album" configType="MULTIPLE"/>
+    <Flavors defaultValue="everyday">
+      <Flavor id="everyday" displayName="Everyday"><Configuration id="layout" optionId="dial"/></Flavor>
+    </Flavors>
+  </UserConfigurations>
+  <Scene backgroundColor="#191919">
+    <ListConfiguration id="layout">
+      <ListOption id="dial">
+        <AnalogClock x="0" y="0" width="200" height="200">
+          <SecondHand x="98" y="25" width="4" height="75" pivotX="0.5" pivotY="1" resource="red"><Sweep frequency="5"/></SecondHand>
+          <SecondHand x="98" y="45" width="4" height="55" pivotX="0.5" pivotY="1" resource="green"><Tick duration="0.2" strength="0.5"/></SecondHand>
+        </AnalogClock>
+      </ListOption>
+      <ListOption id="photo"><PartImage x="60" y="60" width="80" height="80"><Photos source="[CONFIGURATION.album]" defaultImageResource="red"/></PartImage></ListOption>
+    </ListConfiguration>
+    <BooleanConfiguration id="label"><BooleanOption id="TRUE">
+      <PartText x="25" y="100" width="150" height="32">
+        <Gyro x="[ACCELEROMETER_X]"/><Launch target="CALENDAR"/><ScreenReader stringId="label_text"/>
+        <Text><Font family="SYNC_TO_DEVICE" size="18" color="[CONFIGURATION.ink.0]"><Underline><Lower>LABEL</Lower></Underline><StrikeThrough>2</StrikeThrough></Font></Text>
+      </PartText>
+    </BooleanOption></BooleanConfiguration>
+    <PartAnimatedImage x="85" y="145" width="30" height="30">
+      <Transform target="x" value="85+[SECOND]"><Animation duration="0.2"/></Transform>
+      <Thumbnail resource="green"/><AnimationController play="ON_VISIBLE" beforePlaying="THUMBNAIL"/>
+      <AnimatedImages change="TAP" changeDirection="FORWARD">
+        <AnimatedImage resource="red" format="IMAGE"/><AnimatedImage resource="green" format="IMAGE"/>
+      </AnimatedImages>
+    </PartAnimatedImage>
+    <ComplicationSlot slotId="1" x="25" y="75" width="30" height="30" supportedTypes="SHORT_TEXT">
+      <BoundingBox x="2" y="2" width="26" height="26"/>
+      <Complication type="SHORT_TEXT"><PartImage x="0" y="0" width="30" height="30"><Image resource="red"/></PartImage></Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="2" x="145" y="75" width="30" height="30" supportedTypes="SHORT_TEXT">
+      <BoundingRoundBox x="2" y="2" width="26" height="26" cornerRadius="7"/>
+      <Complication type="SHORT_TEXT"><PartImage x="0" y="0" width="30" height="30"><Image resource="red"/></PartImage></Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="3" x="60" y="35" width="80" height="80" supportedTypes="SHORT_TEXT">
+      <BoundingArc centerX="40" centerY="40" width="76" height="76" thickness="5" startAngle="310" endAngle="50" isRoundEdge="TRUE"/>
+      <Complication type="SHORT_TEXT"><PartImage x="0" y="0" width="80" height="80"><Image resource="green"/></PartImage></Complication>
+    </ComplicationSlot>
+  </Scene>
+</WatchFace>

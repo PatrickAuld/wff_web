@@ -1,17 +1,29 @@
 import { boolean } from "./attributes.js";
 
-export interface ConfigurationOption {
+interface EditorMetadata {
+  displayName?: string;
+  screenReaderText?: string;
+  icon?: string;
+  highlight?: string;
+  configType?: string;
+}
+function editorMetadata(el: Element): EditorMetadata {
+  return Object.fromEntries(["displayName", "screenReaderText", "icon", "highlight", "configType"]
+    .filter(name => el.hasAttribute(name)).map(name => [name, el.getAttribute(name)!]));
+}
+export interface ConfigurationOption extends EditorMetadata {
   id: string;
   childSettingIds: string[];
   complicationSlotIds: number[];
 }
-export interface UserSetting {
+export interface UserSetting extends EditorMetadata {
   id: string;
   value: string | number | boolean;
   active: boolean;
   options: ConfigurationOption[];
 }
 export interface ConfigurationState {
+  providerPolicies: Map<number, Record<string, string>>;
   values: Record<string, string | number | boolean>;
   settings: UserSetting[];
   activeComplicationSlotIds: number[];
@@ -43,6 +55,7 @@ export function prepareConfigurations(doc: Document, overrides: Record<string, s
       values[id] = option?.getAttribute("id") ?? String(selected ?? "0");
       if (child.tagName === "ColorConfiguration") ids(option?.getAttribute("colors") ?? null).forEach((color, i) => { values[`${id}.${i}`] = color; });
       for (const entry of entries) options.push({
+        ...editorMetadata(entry),
         id: entry.getAttribute("id") ?? "",
         childSettingIds: ids(entry.getAttribute("childSettingIds")),
         complicationSlotIds: ids(entry.getAttribute("complicationSlotIds")).map(slot => {
@@ -51,7 +64,7 @@ export function prepareConfigurations(doc: Document, overrides: Record<string, s
         }),
       });
     } else values[id] = id;
-    settings.push({ id, value: values[id], active: false, options });
+    settings.push({ ...editorMetadata(child), id, value: values[id], active: false, options });
   }
   for (const [key, value] of Object.entries(overrides)) if (!(key in values)) values[key] = value;
   const byId = new Map(settings.map(s => [s.id, s]));
@@ -77,5 +90,11 @@ export function prepareConfigurations(doc: Document, overrides: Record<string, s
   const linked = new Set(settings.flatMap(s => s.options.flatMap(o => o.complicationSlotIds)));
   const enabled = new Set(settings.filter(s => s.active).flatMap(s => s.options.find(o => o.id === String(s.value))?.complicationSlotIds ?? []));
   const slots = Array.from(doc.querySelectorAll("Scene ComplicationSlot")).map(s => Number(s.getAttribute("slotId"))).filter(id => !linked.has(id) || enabled.has(id));
-  return { values, settings, activeComplicationSlotIds: Array.from(new Set(slots)) };
+  const providerPolicies = new Map<number, Record<string, string>>();
+  const providerSlots = [...doc.querySelectorAll("Scene ComplicationSlot"), ...flavor?.querySelectorAll(":scope > ComplicationSlot") ?? []];
+  for (const slot of providerSlots) {
+    const policy = slot.querySelector(":scope > DefaultProviderPolicy");
+    if (policy) providerPolicies.set(Number(slot.getAttribute("slotId")), Object.fromEntries(Array.from(policy.attributes, a => [a.name, a.value])));
+  }
+  return { providerPolicies, values, settings, activeComplicationSlotIds: Array.from(new Set(slots)) };
 }

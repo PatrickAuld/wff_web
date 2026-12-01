@@ -9,14 +9,12 @@
         </Expressions>
         <Compare expression="isInteractive">
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="450" height="450"
-                 startAngle="0" endAngle="360">
+            <Arc centerX="225" centerY="225" width="450" height="450" startAngle="0" endAngle="360">
               <Stroke color="#0000FF" thickness="225"/>
             </Arc>
           </PartDraw>
           <DigitalClock x="100" y="175" width="250" height="100">
-            <TimeText format="HH:mm:ss" align="CENTER"
-                      minSize="40" maxSize="48" size="48">
+            <TimeText format="hh:mm:ss" align="CENTER" hourFormat="24" x="0" y="0" width="250" height="100">
               <Font family="SYNC_TO_DEVICE" size="48" color="#FFFFFF"/>
             </TimeText>
           </DigitalClock>
@@ -30,14 +28,12 @@
         </Expressions>
         <Compare expression="isAmbient">
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="450" height="450"
-                 startAngle="0" endAngle="360">
+            <Arc centerX="225" centerY="225" width="450" height="450" startAngle="0" endAngle="360">
               <Stroke color="#000000" thickness="225"/>
             </Arc>
           </PartDraw>
           <DigitalClock x="100" y="175" width="250" height="100">
-            <TimeText format="HH:mm" align="CENTER"
-                      minSize="40" maxSize="48" size="48">
+            <TimeText format="hh:mm" align="CENTER" hourFormat="24" x="0" y="0" width="250" height="100">
               <Font family="SYNC_TO_DEVICE" size="48" color="#888888"/>
             </TimeText>
           </DigitalClock>

@@ -1,13 +1,23 @@
 {
   "name": "Complications",
-  "description": "ComplicationSlot elements for battery and date. Tests slot rendering with default providers.",
+  "description": "Oval crop and centered text with a controlled battery provider.",
   "scenarios": [
     {
-      "name": "default-providers",
+      "name": "battery-72",
       "time": "2024-01-15T10:10:00",
       "ambient": false,
       "threshold": 0.15,
-      "maxDiffPixelPercent": 10.0
+      "maxDiffPixelPercent": 1.0,
+      "preview": {
+        "complications": {
+          "1": {
+            "type": "SHORT_TEXT",
+            "data": {
+              "TEXT": "72%"
+            }
+          }
+        }
+      }
     }
   ]
 }

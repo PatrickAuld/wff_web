@@ -130,6 +130,15 @@ async function animationImage(el: Element, owner: Element, renderCtx: RenderCont
   if (state.resourceKey !== undefined && state.resourceKey !== resourceKey) state.playStart = now;
   state.resourceKey = resourceKey;
   if (changes && !(state.resume && play.trim() === "ON_VISIBLE" && state.playStart !== undefined)) state.playStart = now;
+  const thumbnail = owner.querySelector(":scope > Thumbnail")?.getAttribute("resource") ?? el.getAttribute("thumbnail");
+  const delay = controller ? number(controller, "delayPlay") * 1000 : 0;
+  let position = now - (state.playStart ?? now) - delay;
+  const waiting = renderCtx.ambient || state.playStart === undefined || position < 0;
+  const before = controller?.getAttribute("beforePlaying") ?? "DO_NOTHING";
+  if (renderCtx.carouselPreview || (waiting && before === "THUMBNAIL")) {
+    if (thumbnail) return getOrDecodeImage(thumbnail, renderCtx.assets);
+  }
+  if (waiting && before === "HIDE" && !renderCtx.carouselPreview) return null;
   const sequence = el.tagName === "SequenceImages" || el.tagName === "SequenceImage";
   let frames: AnimatedFrame[];
   if (sequence) {
@@ -141,17 +150,16 @@ async function animationImage(el: Element, owner: Element, renderCtx: RenderCont
     }
   } else frames = await animatedFrames(el, renderCtx);
   if (!frames.length) return null;
-  const delay = controller ? number(controller, "delayPlay") * 1000 : 0;
-  let position = now - (state.playStart ?? now) - delay;
+  if (renderCtx.carouselPreview) return frames[0].image;
   const duration = frames.reduce((a, f) => a + f.durationMs, 0);
   const repeatDelay = controller ? number(controller, "delayRepeat") * 1000 : 0;
   const loops = controller && boolean(controller.getAttribute("repeat")) ? Infinity : controller ? number(controller, "loopCount", 1) : number(el, "loopCount", 1);
   let mode: string | null = null;
   let completed = false;
-  if (renderCtx.ambient || state.playStart === undefined || position < 0) mode = controller?.getAttribute("beforePlaying") ?? "DO_NOTHING";
+  if (waiting) mode = before;
   else if (position >= duration * loops + repeatDelay * Math.max(0, loops - 1)) { completed = true; mode = controller?.getAttribute("afterPlaying") ?? "DO_NOTHING"; }
   if (mode === "HIDE") return null;
-  if (mode === "THUMBNAIL") return getOrDecodeImage(el.getAttribute("thumbnail") ?? "", renderCtx.assets);
+  if (mode === "THUMBNAIL") return thumbnail ? getOrDecodeImage(thumbnail, renderCtx.assets) : frames[0].image;
   if (mode === "FIRST_FRAME") { state.heldFrame = 0; return frames[0].image; }
   if (mode === "DO_NOTHING") { if (completed) state.heldFrame = frames.length - 1; return frames[state.heldFrame ?? 0].image; }
   position %= duration + repeatDelay;
@@ -182,6 +190,11 @@ export async function renderPartImage(ctx: CanvasRenderingContext2D, el: Element
   if (!bitmap) return;
   const w = number(el, "width"), h = number(el, "height");
   if (w <= 0 || h <= 0) return;
+  const filters = el.querySelectorAll(":scope > ImageFilters > HsbFilter");
+  if (!filters.length && child.tagName !== "Photos") {
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    return;
+  }
   const layer = new OffscreenCanvas(Math.ceil(w), Math.ceil(h)), target = layer.getContext("2d")!;
   if (child.tagName === "Photos") {
     const size = bitmap as ImageBitmap;
@@ -190,7 +203,7 @@ export async function renderPartImage(ctx: CanvasRenderingContext2D, el: Element
     const cw = w / ratio, ch = h / ratio;
     target.drawImage(bitmap, (size.width - cw) / 2, (size.height - ch) / 2, cw, ch, 0, 0, w, h);
   } else drawImage(target as unknown as CanvasRenderingContext2D, bitmap, 0, 0, w, h, null);
-  for (const filter of el.querySelectorAll(":scope > ImageFilters > HsbFilter")) {
+  for (const filter of filters) {
     const data = target.getImageData(0, 0, layer.width, layer.height);
     filterPixels(data.data, number(filter, "hueRotate"), number(filter, "saturate", 1), number(filter, "brightness", 1)); target.putImageData(data, 0, 0);
   }

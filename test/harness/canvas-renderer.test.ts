@@ -16,7 +16,7 @@ describe("canvas renderer", () => {
 
   it("produces a valid PNG of the correct dimensions", async () => {
     const png = await renderer.render({
-      watchfaceXml: "<WatchFace/>",
+      watchfaceXml: '<WatchFace width="450" height="450"><Scene/></WatchFace>',
       assets: new Map(),
       width: 454,
       height: 454,
@@ -27,15 +27,14 @@ describe("canvas renderer", () => {
     expect(png).toBeInstanceOf(Buffer);
     expect(png.length).toBeGreaterThan(100);
 
-    // Stub fallback uses 450x450 since library is not loaded in the harness page
     const parsed = PNG.sync.read(png);
-    expect(parsed.width).toBe(450);
-    expect(parsed.height).toBe(450);
+    expect(parsed.width).toBe(454);
+    expect(parsed.height).toBe(454);
   });
 
   it("renders the library output in the harness page", async () => {
     const png = await renderer.render({
-      watchfaceXml: "<WatchFace/>",
+      watchfaceXml: '<WatchFace width="450" height="450"><Scene/></WatchFace>',
       assets: new Map(),
       width: 450,
       height: 450,

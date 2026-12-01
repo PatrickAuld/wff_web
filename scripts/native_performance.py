@@ -74,8 +74,8 @@ def inspect_face(face):
         images[path.relative_to(face).as_posix()] = {'width': width, 'height': height,
                                                   'decodedRgbaBytes': width * height * 4,
                                                   'diskBytes': len(data)}
-    millis = [e for e in expressions if 'MILLISECOND' in e['sources']]
-    return {'kind': 'static-wff-cost-inventory', 'faceSha256': fingerprint(face),
+    millis = [e for e in expressions if any(source in ('MILLISECOND', 'SECOND_MILLISECOND', 'UTC_TIMESTAMP') for source in e['sources'])]
+    return {'kind': 'static-wff-cost-inventory', 'inventoryVersion': 2, 'faceFamily': face.name, 'faceSha256': fingerprint(face),
             'limitations': ['Not native frame timing, power measurement, or the official WFF memory evaluator.',
                             'All XML branches/assets are inventoried; visibility, caching, cropping and native subscriptions are not simulated.',
                             'Condition nesting does not prove an expression stops updating on Wear OS.'],

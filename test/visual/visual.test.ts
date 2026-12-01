@@ -6,7 +6,7 @@ import { discoverFixtures } from "../harness/fixtures.js";
 import { compareImages } from "../harness/comparator.js";
 import { saveArtifacts } from "../harness/artifacts.js";
 import { verifyReference, type NativeReference } from "../harness/reference.js";
-import { DEFAULTS } from "../harness/types.js";
+import { PNG } from "pngjs";
 
 let renderer: CanvasRenderer;
 
@@ -25,20 +25,10 @@ describe("visual regression", async () => {
   for (const fixture of fixtures) {
     const fixtureDirName = basename(fixture.dir);
 
-    if (fixtureDirName === "05-complications") continue;
+
     describe(fixtureDirName, () => {
       for (const scenario of fixture.config.scenarios) {
         it(scenario.name, async () => {
-          const canvasPng = await renderer.render({
-            watchfaceXml: fixture.xml,
-            assets: fixture.assets,
-            width: DEFAULTS.watchWidth,
-            height: DEFAULTS.watchHeight,
-            time: new Date(/[zZ]|[+-]\d\d:\d\d$/.test(scenario.time) ? scenario.time : scenario.time + "Z"),
-            timeZone: scenario.timeZone ?? "UTC",
-            ambient: scenario.ambient,
-          });
-
           const baselinePath = join(fixture.dir, "baselines", `${scenario.name}.png`);
           if (!existsSync(baselinePath)) {
             throw new Error(`Missing native reference: ${baselinePath}. Capture it on Wear OS; browser output is not a conformance baseline.`);
@@ -46,10 +36,23 @@ describe("visual regression", async () => {
           const manifestPath = join(fixture.dir, "baselines", `${scenario.name}.json`);
           if (!existsSync(manifestPath)) throw new Error(`Missing native capture provenance: ${manifestPath}`);
           const manifest: NativeReference = JSON.parse(readFileSync(manifestPath, "utf8"));
-          verifyReference(manifest, fixture, scenario, DEFAULTS.watchWidth, DEFAULTS.watchHeight);
+          const parsed = PNG.sync.read(readFileSync(baselinePath));
+          verifyReference(manifest, fixture, scenario, parsed.width, parsed.height);
+          const canvasPng = await renderer.render({
+            watchfaceXml: fixture.xml,
+            assets: fixture.assets,
+            width: manifest.width,
+            height: manifest.height,
+            time: new Date(/[zZ]|[+-]\d\d:\d\d$/.test(scenario.time) ? scenario.time : scenario.time + "Z"),
+            timeZone: scenario.timeZone ?? "UTC",
+            ambient: scenario.ambient, preview: scenario.preview,
+          });
+
+
           const baselinePng = readFileSync(baselinePath);
 
           const result = compareImages(baselinePng, canvasPng, {
+            width: manifest.width, height: manifest.height,
             threshold: scenario.threshold,
             maxDiffPixelPercent: scenario.maxDiffPixelPercent,
           });

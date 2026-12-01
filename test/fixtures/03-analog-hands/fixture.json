@@ -1,6 +1,6 @@
 {
   "name": "Analog Hands",
-  "description": "AnalogClock with hour, minute, and second hands using vector shapes. Tests rotation transforms.",
+  "description": "AnalogClock with hour, minute, and second hands using bundled hand drawables. Tests rotation transforms.",
   "scenarios": [
     {
       "name": "10-10-30",
@@ -16,5 +16,6 @@
       "threshold": 0.1,
       "maxDiffPixelPercent": 3.0
     }
-  ]
+  ],
+  "assets": "assets"
 }

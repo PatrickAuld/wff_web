@@ -154,3 +154,47 @@ describe("WFF v5 settings and compositing", () => {
     await render(p, xml); expect(await pixel(p, 41, 41)).toEqual(join === "MITER" ? [255, 255, 255, 255] : [0, 0, 0, 255]); await p.close();
   });
 });
+
+describe("complication bounds", () => {
+  it.each([
+    ['<BoundingBox x="40" y="40" width="100" height="100"/>', 50, 50, 39, 50],
+    ['<BoundingRoundBox x="40" y="40" width="100" height="100" cornerRadius="40"/>', 90, 90, 41, 41],
+    ['<BoundingOval x="40" y="40" width="100" height="100"/>', 90, 90, 41, 41],
+    ['<BoundingArc centerX="90" centerY="90" width="100" height="100" thickness="16" startAngle="0" endAngle="90"/>', 120, 60, 90, 90],
+    ['<BoundingArc centerX="90" centerY="90" width="100" height="100" thickness="16" startAngle="0" endAngle="270" direction="COUNTER_CLOCKWISE" isRoundEdge="TRUE"/>', 60, 60, 120, 60],
+  ] as const)("crops pixels and routes taps for %s", async (bounds, x, y, outsideX, outsideY) => {
+    const p = await page();
+    const xml = wrap('<Group x="10" width="190" height="200">' +
+      slot(1, rect("#ff0000")).replace('<Complication type', bounds + '<Complication type') + '</Group>');
+    await render(p, xml, { complications: { 1: { type: "SHORT_TEXT" } } });
+    expect(await pixel(p, x + 10, y)).toEqual([255, 0, 0, 255]);
+    expect(await pixel(p, outsideX + 10, outsideY)).toEqual([0, 0, 0, 255]);
+    expect(await p.evaluate(async points => {
+      const hits: number[] = [], result = (window as any).result;
+      await result.update({ onComplicationTap: (id: number) => hits.push(id) });
+      for (const [x, y] of points) await result.tap(x, y);
+      return hits;
+    }, [[x + 10, y], [outsideX + 10, outsideY]])).toEqual([1]);
+    await p.close();
+  });
+
+  it("resolves the flavor's provider and gives injected data priority", async () => {
+    const p = await page();
+    const policy = '<DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT"/>';
+    const xml = wrap(slot(1, rect("#ff0000")).replace('<Complication type', policy + '<Complication type'),
+      '<UserConfigurations><Flavors defaultValue="day"><Flavor id="day"><ComplicationSlot slotId="1">' +
+      policy.replace("WATCH_BATTERY", "DATE") + '</ComplicationSlot></Flavor></Flavors></UserConfigurations>');
+    await render(p, xml);
+    const seen = await p.evaluate(async () => {
+      const seen: string[] = [];
+      await (window as any).result.update({ resolveProvider: (_id: number, p: Record<string, string>) => {
+        seen.push(p.defaultSystemProvider); return { type: "SHORT_TEXT" };
+      } });
+      await (window as any).result.update({ complications: { 1: { type: "RANGED_VALUE" } } });
+      return seen;
+    });
+    expect(seen).toEqual(["DATE"]);
+    expect(await pixel(p, 100, 100)).toEqual([0, 0, 255, 255]);
+    await p.close();
+  });
+});

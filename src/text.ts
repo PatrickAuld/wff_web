@@ -12,7 +12,7 @@ interface FontSpec {
   underline?: boolean; strikeThrough?: boolean; outline?: Element; shadow?: Element; glow?: Element; bitmap?: Element; bitmapTint?: string;
 }
 interface Run { text?: string; image?: Element; spec: FontSpec }
-interface Glyph { text: string; width: number; height: number; ascent: number; descent: number; run: Run; image?: Element }
+interface Glyph { text: string; width: number; height: number; ascent: number; descent: number; run: Run; image?: Element; bitmapBox?: { x: number; y: number; width: number; height: number } }
 const loadedFonts = new WeakMap<ArrayBuffer, Map<string, Promise<void>>>();
 
 export async function loadFonts(doc: Document, assets: Map<string, ArrayBuffer>): Promise<void> {
@@ -123,11 +123,18 @@ function glyphs(ctx: CanvasRenderingContext2D, runs: Run[], scale: number): Glyp
     const mappings = Array.from(run.spec.bitmap?.children ?? []).sort((a, b) => (b.getAttribute("name")?.length ?? 0) - (a.getAttribute("name")?.length ?? 0));
     let text = run.text ?? "", prefix = "";
     while (text.length) {
-      const mapping = mappings.find(m => text.startsWith(m.getAttribute("name") ?? "\0"));
+      const mapping = mappings.find(m => m.getAttribute("name") && text.startsWith(m.getAttribute("name")!));
       const char = mapping?.getAttribute("name") ?? Array.from(new Intl.Segmenter().segment(text))[0].segment;
       const size = run.spec.size * scale;
-      if (mapping) result.push({ run, image: mapping, text: char, width: number(mapping, "width") * size / number(mapping, "height", 1), height: size, ascent: size, descent: 0 });
-      else {
+      if (mapping) {
+        const ratio = size / number(mapping, "height", 1);
+        const left = number(mapping, "marginLeft") * ratio, top = number(mapping, "marginTop") * ratio;
+        const right = number(mapping, "marginRight") * ratio, bottom = number(mapping, "marginBottom") * ratio;
+        const bitmapWidth = number(mapping, "width") * ratio;
+        result.push({ run, image: mapping, text: char, width: left + bitmapWidth + right + run.spec.letterSpacing * size,
+          height: top + size + bottom, ascent: top + size, descent: bottom,
+          bitmapBox: { x: left, y: top, width: bitmapWidth, height: size } });
+      } else {
         const width = char === "\n" ? 0 : ctx.measureText(prefix + char).width - ctx.measureText(prefix).width;
         ctx.textBaseline = "alphabetic";
         const metrics = ctx.measureText(char);
@@ -167,7 +174,8 @@ async function drawGlyph(ctx: CanvasRenderingContext2D, glyph: Glyph, x: number,
     const resource = source ? String(resolveValue(source, renderCtx.expressionCtx)) : image.getAttribute("resource") ?? "";
     const bitmap = await getOrDecodeImage(resource, renderCtx.assets);
     const width = image.tagName === "InlineImage" ? number(image, "width") * scale : glyph.width;
-    if (bitmap) drawImage(ctx, bitmap, x - number(image, "overlapLeft") * scale, y - (baseline ? glyph.ascent : glyph.height / 2), width, glyph.height, image.getAttribute("color") ?? (spec.bitmap ? spec.bitmapTint ?? null : null));
+    const box = glyph.bitmapBox ?? { x: -number(image, "overlapLeft") * scale, y: 0, width, height: glyph.height };
+    if (bitmap) drawImage(ctx, bitmap, x + box.x, y + box.y - (baseline ? glyph.ascent : glyph.height / 2), box.width, box.height, image.getAttribute("color") ?? (spec.bitmap ? spec.bitmapTint ?? null : null));
   } else {
     const shadow = spec.shadow ?? spec.glow;
     if (shadow) { ctx.shadowColor = parseColor(shadow.getAttribute("color")); ctx.shadowBlur = number(shadow, "radius", spec.glow ? 8 : 2) * scale; ctx.shadowOffsetX = spec.shadow ? number(shadow, "offsetX", 2) * scale : 0; ctx.shadowOffsetY = spec.shadow ? number(shadow, "offsetY", 2) * scale : 0; }

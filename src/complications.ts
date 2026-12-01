@@ -15,7 +15,7 @@ export function selectedComplication(slot: Element, preview?: ComplicationPrevie
   const data = preview.data[id];
   if (!data) return;
   const supported = slot.getAttribute("supportedTypes")?.trim().split(/\s+/);
-  if (supported && !supported.includes(data.type)) throw new Error(`Unsupported complication type ${data.type} for slot ${id}`);
+  if (data.type !== "EMPTY" && supported && !supported.includes(data.type)) throw new Error(`Unsupported complication type ${data.type} for slot ${id}`);
   return data;
 }
 export function complicationContext(ctx: ExpressionContext, data: ComplicationData): ExpressionContext {

@@ -4,38 +4,36 @@
   <Scene backgroundColor="#000000">
     <Condition>
       <Expressions>
-        <Expression name="hour" expression="[HOUR_0_23]"/>
+        <Expression name="branch0">[HOUR_0_23] &gt;= 6 &amp;&amp; [HOUR_0_23] &lt; 12</Expression>
+        <Expression name="branch1">[HOUR_0_23] &gt;= 12 &amp;&amp; [HOUR_0_23] &lt; 18</Expression>
       </Expressions>
-      <!-- Morning: 6–11 (gold background) -->
-      <Compare expression="[hour] >= 6 &amp;&amp; [hour] &lt; 12">
-        <Group x="0" y="0" width="450" height="450">
+      <!-- Morning: 6&#8211;11 (gold background) -->
+      <Compare expression="branch0">
+        <Group x="0" y="0" width="450" height="450" name="group_0">
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="450" height="450"
-                 startAngle="0" endAngle="360">
+            <Ellipse x="0" y="0" width="450" height="450">
               <Fill color="#FFD700"/>
-            </Arc>
+            </Ellipse>
           </PartDraw>
         </Group>
       </Compare>
-      <!-- Afternoon: 12–17 (orange background) -->
-      <Compare expression="[hour] >= 12 &amp;&amp; [hour] &lt; 18">
-        <Group x="0" y="0" width="450" height="450">
+      <!-- Afternoon: 12&#8211;17 (orange background) -->
+      <Compare expression="branch1">
+        <Group x="0" y="0" width="450" height="450" name="group_1">
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="450" height="450"
-                 startAngle="0" endAngle="360">
+            <Ellipse x="0" y="0" width="450" height="450">
               <Fill color="#FF8C00"/>
-            </Arc>
+            </Ellipse>
           </PartDraw>
         </Group>
       </Compare>
       <!-- Night: default (midnight blue) -->
       <Default>
-        <Group x="0" y="0" width="450" height="450">
+        <Group x="0" y="0" width="450" height="450" name="group_2">
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="450" height="450"
-                 startAngle="0" endAngle="360">
+            <Ellipse x="0" y="0" width="450" height="450">
               <Fill color="#191970"/>
-            </Arc>
+            </Ellipse>
           </PartDraw>
         </Group>
       </Default>

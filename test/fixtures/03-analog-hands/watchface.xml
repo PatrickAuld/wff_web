@@ -4,41 +4,18 @@
   <Scene>
     <Group name="background" x="0" y="0" width="450" height="450">
       <PartDraw x="0" y="0" width="450" height="450">
-        <Arc centerX="225" centerY="225" width="450" height="450"
-             startAngle="0" endAngle="360">
+        <Arc centerX="225" centerY="225" width="450" height="450" startAngle="0" endAngle="360">
           <Stroke color="#1a1a2e" thickness="225"/>
         </Arc>
       </PartDraw>
     </Group>
-    <AnalogClock centerX="225" centerY="225">
-      <HourHand>
-        <PartDraw width="12" height="120" pivotX="6" pivotY="100">
-          <RoundRectangle x="0" y="0" width="12" height="120"
-                          cornerRadiusX="4" cornerRadiusY="4">
-            <Stroke color="#E0E0E0" thickness="6"/>
-          </RoundRectangle>
-        </PartDraw>
-      </HourHand>
-      <MinuteHand>
-        <PartDraw width="8" height="170" pivotX="4" pivotY="150">
-          <RoundRectangle x="0" y="0" width="8" height="170"
-                          cornerRadiusX="3" cornerRadiusY="3">
-            <Stroke color="#FFFFFF" thickness="4"/>
-          </RoundRectangle>
-        </PartDraw>
-      </MinuteHand>
-      <SecondHand>
-        <PartDraw width="4" height="190" pivotX="2" pivotY="170">
-          <RoundRectangle x="0" y="0" width="4" height="190"
-                          cornerRadiusX="1" cornerRadiusY="1">
-            <Stroke color="#FF4444" thickness="2"/>
-          </RoundRectangle>
-        </PartDraw>
-      </SecondHand>
+    <AnalogClock x="0" y="0" width="450" height="450">
+      <HourHand resource="hour" x="219" y="105" width="12" height="120" pivotX="0.5" pivotY="1"/>
+      <MinuteHand resource="minute" x="221" y="55" width="8" height="170" pivotX="0.5" pivotY="1"/>
+      <SecondHand resource="second" x="223" y="35" width="4" height="190" pivotX="0.5" pivotY="1"/>
     </AnalogClock>
     <PartDraw x="218" y="218" width="14" height="14">
-      <Arc centerX="7" centerY="7" width="14" height="14"
-           startAngle="0" endAngle="360">
+      <Arc centerX="7" centerY="7" width="14" height="14" startAngle="0" endAngle="360">
         <Stroke color="#FFFFFF" thickness="7"/>
       </Arc>
     </PartDraw>

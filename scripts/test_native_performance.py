@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import native_performance as perf
+from estimate_native import estimate
 
 
 def report(index, version='before'):
@@ -108,6 +109,34 @@ class NativePerformanceTests(unittest.TestCase):
             self.assertEqual(len(inventory['ungatedMillisecondExpressions']), 1)
             self.assertEqual(inventory['declaredLayerRgbaBytes'], 450 * 450 * 4)
             self.assertEqual(inventory['kind'], 'static-wff-cost-inventory')
+
+
+
+class EstimateTests(unittest.TestCase):
+    def setUp(self):
+        self.target = dict(faceSha256="new", inventoryVersion=2, faceFamily="portrait", xmlBytes=250)
+        self.rows = []
+        for cost in (100, 200, 300, 400):
+            inventory = dict(self.target, faceSha256=str(cost), xmlBytes=cost)
+            for index in range(3):
+                capture = report(index, str(cost))
+                capture["capture"]["model"] = "Pixel Watch 4"
+                capture["frames"]["frameDurationP95Ms"] = cost / 10
+                self.rows.append((capture, inventory))
+
+    def test_interpolation_and_held_out_error(self):
+        result = estimate(self.target, self.rows, "xmlBytes")
+        self.assertEqual(result["estimatedP95Ms"], 25)
+        self.assertEqual(result["heldOutWorstAbsoluteErrorMs"], 0)
+        measured = estimate(self.rows[0][1], self.rows, "xmlBytes")
+        self.assertEqual(measured["kind"], "repeat-measurement")
+
+    def test_rejects_extrapolation_or_wrong_device(self):
+        with self.assertRaisesRegex(ValueError, "outside"):
+            estimate(dict(self.target, xmlBytes=1000), self.rows, "xmlBytes")
+        self.rows[-1][0]["capture"]["serial"] = "other"
+        with self.assertRaisesRegex(ValueError, "mixes"):
+            estimate(self.target, self.rows, "xmlBytes")
 
 
 if __name__ == '__main__':

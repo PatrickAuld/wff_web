@@ -25,6 +25,43 @@ not prove native subscriptions stop updating. The inventory is not a calibrated
 performance model or the official
 [WFF memory evaluator](https://developer.android.com/training/wearables/wff/memory-usage).
 
+## Pixel Watch 4 preflight
+
+Use Java 17+, Android SDK Platform 36 and Build Tools 36.0.0. Download the [Google evaluator and validator JARs](https://github.com/google/watchface/releases/tag/latest). The example uses the standard Android Studio debug key. For a fresh key, use the keytool command in the repository CI workflow. The build stages watchface.xml, assets, fonts, strings and an optional picker preview into a resource-only APK.
+
+```sh
+pnpm perf:preflight ../watches/faces/thread-portrait --version 4 \
+  --profile pixel-watch-4-45mm --validator ./wff-validator.jar \
+  --memory-evaluator ./memory-footprint.jar \
+  --android-jar "$ANDROID_HOME/platforms/android-36/android.jar" \
+  --build-tools "$ANDROID_HOME/build-tools/36.0.0" \
+  --keystore "$HOME/.android/debug.keystore" --output /tmp/thread-preflight
+```
+
+The output directory contains face.apk and preflight.json. Use a fresh directory for each build. For a production package, supply `--apk FILE` in place of the keystore and platform JAR. The check verifies the APK's WFF version, embedded XML, and Google's active and ambient memory estimates. The default budgets are 100 and 10 MiB. Failure produces a report and a nonzero exit.
+
+The two [Pixel Watch 4](https://store.google.com/product/pixel_watch_4_specs) presets use [426 pixels](https://www.att.com/buy/wearables/google-pixel-watch-4-41mm.html) and [480 pixels](https://www.att.com/buy/wearables/google-pixel-watch-4-45mm.html), both with a 60 Hz target. A custom JSON profile takes integer width, height and targetHz. These settings determine the pixel surface size and nominal frame budget. Google's memory estimate uses APK resources. The expression count is a workload scenario assuming every millisecond-dependent expression evaluates once per frame. Actual visibility, runtime cadence, allocation and scheduling require measurement.
+
+Install the preflight APK on the paired watch, select its **face directory name** in the picker, and use the capture commands below with `--package dev.wffweb.preview` and `--apk /tmp/thread-preflight/face.apk`. Use distinct `--package` names to keep multiple preflight faces installed.
+
+## Compare the selected watch face to Chromium
+
+```sh
+pnpm build
+pnpm preview:compare-device ../watches/faces/thread-portrait --serial WATCH_SERIAL \
+  --package dev.wffweb.preview --output /tmp/thread-live
+```
+
+The command checks the installed XML, captures a native PNG between two watch-clock readings, and replays the midpoint at the capture's resolution and timezone. It writes the native and browser images, a pixel diff, the measured time interval, installed APK hash, and display/wallpaper evidence. It leaves the watch settings alone. Select the face before capture, supply matching complication, language, elapsed-time and configuration inputs via `--preview inputs.json`, and specify `--ambient` for an ambient capture. Review the screenshots for the active face and check the clock interval for an animation boundary. Live differences include capture timing, system overlays and any mismatch in supplied inputs. Use controlled fixture captures for conformance baselines.
+
+## Estimate another revision from native traces
+
+```sh
+pnpm perf:estimate ../watches/faces/thread-portrait /path/to/runs/* --feature millisecondExpressionCount
+```
+
+Each run directory must contain report.json from a reviewed capture and static-costs.json from the same face revision. Use the same face directory name across calibration checkouts. An exact source match returns the median and observed range across repeated native runs. For an unseen revision the estimator interpolates across a single selected cost metric, reports leave-one-cost-out prediction errors for interior revisions, and rejects extrapolation. It requires three traces per revision, four distinct calibration costs, consistent measured frame budgets, and matching physical device, build, package and scenario. Choose the cost metric for the change under investigation. XML byte count in particular says little about a change of algorithm. An estimate with large held-out errors has little predictive value.
+
 ## Capture production behavior
 
 Keep the same spool, brightness, refresh rate, thermal state and display mode

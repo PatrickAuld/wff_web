@@ -77,8 +77,8 @@ describe("Phase 2 – Shapes & Styles", () => {
           </Rectangle>
         </Scene>
       </WatchFace>`;
-      // Sample at (14, 14) — on the stroke boundary
-      const pixel = await renderAndSample(page, xml, 14, 14);
+      // Sample at (14, 50) inside the stroke and circular display
+      const pixel = await renderAndSample(page, xml, 14, 50);
       expect(pixel.r).toBe(255);
       expect(pixel.g).toBe(0);
       expect(pixel.b).toBe(0);
@@ -99,8 +99,8 @@ describe("Phase 2 – Shapes & Styles", () => {
       const center = await renderAndSample(page, xml, 50, 50);
       expect(center.g).toBe(255);
       expect(center.r).toBe(0);
-      // Edge should be red (stroke) — sample at (12, 12) inside the thick stroke
-      const edge = await renderAndSample(page, xml, 12, 12);
+      // Edge should be red (stroke) — sample at (12, 50) inside the thick stroke
+      const edge = await renderAndSample(page, xml, 12, 50);
       expect(edge.r).toBe(255);
       await page.close();
     });

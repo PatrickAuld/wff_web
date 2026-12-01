@@ -66,12 +66,18 @@ export function createGradient(
 function addColorStops(
   gradient: CanvasGradient,
   el: Element,
-  positionScale = 1
+  positionScale = 1,
+  reverse = false
 ): CanvasGradient {
   const colorsAttr = el.getAttribute("colors") ?? "";
   const positionsAttr = el.getAttribute("positions") ?? "";
   const colors = colorsAttr.split(/\s+/).filter(Boolean);
   const positions = positionsAttr.split(/\s+/).filter(Boolean).map(Number);
+  if (reverse) {
+    colors.reverse();
+    positions.reverse();
+    for (let i = 0; i < positions.length; i++) positions[i] = 1 - positions[i];
+  }
   const clampedScale = clampStop(positionScale);
   let lastStop = 0;
 
@@ -120,12 +126,13 @@ function createSweepGradient(
   const startAngle = parseFloat(el.getAttribute("startAngle") ?? "0");
   const endAngle = parseFloat(el.getAttribute("endAngle") ?? "360");
   // WFF: 0 = 12 o'clock. Conic gradient: 0 = 3 o'clock. Offset by -90 degrees.
-  const startRad = ((startAngle - 90) * Math.PI) / 180;
-  const sweepFraction = getSweepFraction(startAngle, endAngle);
+  const reverse = el.getAttribute("direction") === "COUNTER_CLOCKWISE";
+  const startRad = (((reverse ? endAngle : startAngle) - 90) * Math.PI) / 180;
+  const sweepFraction = reverse ? getSweepFraction(endAngle, startAngle) : getSweepFraction(startAngle, endAngle);
   return addColorStops(
     ctx.createConicGradient(startRad, cx, cy),
     el,
-    sweepFraction
+    sweepFraction, reverse
   );
 }
 

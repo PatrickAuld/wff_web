@@ -114,7 +114,7 @@ describe("Phase 6 – Text Rendering", () => {
     it("renders 24-hour format correctly — 10:10", async () => {
       const page = await createPage();
       // Black background; text is white. We'll test that the region has text pixels.
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <DigitalClock x="0" y="0" width="200" height="80">
             <TimeText format="HH:mm" align="CENTER">
@@ -138,7 +138,7 @@ describe("Phase 6 – Text Rendering", () => {
 
     it("renders 12-hour format — AM/PM token", async () => {
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <DigitalClock x="0" y="0" width="200" height="80">
             <TimeText format="hh:mm a" hourFormat="12" align="CENTER">
@@ -162,7 +162,7 @@ describe("Phase 6 – Text Rendering", () => {
 
     it("renders seconds token", async () => {
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <DigitalClock x="0" y="0" width="200" height="80">
             <TimeText format="ss" align="CENTER">
@@ -186,7 +186,7 @@ describe("Phase 6 – Text Rendering", () => {
 
     it("renders EEE day name token", async () => {
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <DigitalClock x="0" y="0" width="200" height="80">
             <TimeText format="EEE" align="CENTER">
@@ -211,7 +211,7 @@ describe("Phase 6 – Text Rendering", () => {
 
     it("respects CENTER alignment — text is horizontally centered", async () => {
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <DigitalClock x="0" y="0" width="200" height="80">
             <TimeText format="HH:mm" align="CENTER">
@@ -229,7 +229,7 @@ describe("Phase 6 – Text Rendering", () => {
 
     it("respects font color", async () => {
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <DigitalClock x="0" y="0" width="200" height="80">
             <TimeText format="HH:mm" align="CENTER">
@@ -270,7 +270,7 @@ describe("Phase 6 – Text Rendering", () => {
     it("uses font weight attribute", async () => {
       // This test ensures font weight is applied without throwing errors
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <DigitalClock x="0" y="0" width="200" height="80">
             <TimeText format="HH:mm" align="CENTER">
@@ -286,7 +286,7 @@ describe("Phase 6 – Text Rendering", () => {
 
     it("uses italic slant attribute", async () => {
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <DigitalClock x="0" y="0" width="200" height="80">
             <TimeText format="HH:mm" align="CENTER">
@@ -324,7 +324,7 @@ describe("Phase 6 – Text Rendering", () => {
 
     it("renders START-aligned text at the left", async () => {
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <PartText x="0" y="0" width="200" height="80">
             <Text align="START">Hi
@@ -342,7 +342,7 @@ describe("Phase 6 – Text Rendering", () => {
 
     it("renders END-aligned text at the right", async () => {
       const page = await createPage();
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <PartText x="0" y="0" width="200" height="80">
             <Text align="END">Hi
@@ -361,7 +361,7 @@ describe("Phase 6 – Text Rendering", () => {
     it("resolves [SOURCE] expression refs in text content", async () => {
       const page = await createPage();
       // Use HOUR_0_23 source — at 10:10:00 this should be "10"
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <PartText x="0" y="0" width="200" height="80">
             <Text align="CENTER">[HOUR_0_23]
@@ -386,7 +386,7 @@ describe("Phase 6 – Text Rendering", () => {
     it("truncates text with ellipsis when too wide", async () => {
       const page = await createPage();
       // Container is 50px wide but text is very long
-      const xml = `<WatchFace width="200" height="80">
+      const xml = `<WatchFace width="200" height="80" clipShape="NONE">
         <Scene backgroundColor="#000000">
           <PartText x="0" y="0" width="50" height="80">
             <Text align="START" ellipsis="true">ABCDEFGHIJKLMNOP

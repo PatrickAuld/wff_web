@@ -1,3 +1,4 @@
+import { cubicBezier } from "./animation.js";
 import { applyGeometry, number } from "./attributes.js";
 import { getOrDecodeImage } from "./images.js";
 import { compositeLayer } from "./compositing.js";
@@ -13,9 +14,10 @@ export function secondHandAngle(el: Element, second: number, millisecond: number
     return (second + Math.floor(fraction * frequency) / frequency) * 6;
   }
   if (!ambient && tick) {
-    const t = Math.min(1, fraction / Math.max(.001, number(tick, "duration", .2)));
-    const strength = number(tick, "strength", 1), p = t - 1;
-    return (second + (1 + strength * 1.70158) * p * p * p + strength * 1.70158 * p * p) * 6;
+    const duration = number(tick, "duration", .2);
+    if (fraction >= duration) return second * 6;
+    const x1 = Math.max(0, (duration - .033) / duration);
+    return (second - 1 + cubicBezier(x1, 1 + 2 * number(tick, "strength", 1), 1, 1, fraction / duration)) * 6;
   }
   return second * 6;
 }

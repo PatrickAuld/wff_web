@@ -1,3 +1,6 @@
+import type { RenderOptions } from "../../src/index.js";
+export type PreviewState = Pick<RenderOptions, "configuration" | "complications" | "flavor" | "elapsedMs" | "is24Hour" | "locale" | "calendar" | "currency" | "strings" | "photos" | "carouselPreview" | "complicationOutlineColor"> & { dataSources?: Record<string, number | boolean | string> };
+
 /** Configuration for a single test fixture */
 export interface FixtureConfig {
   wffVersion?: 4 | 5;
@@ -14,6 +17,7 @@ export interface Scenario {
   time: string; // ISO 8601 e.g. "2024-01-15T10:10:30"
   ambient: boolean;
   timeZone?: string;
+  preview?: PreviewState;
   threshold?: number; // pixelmatch threshold, default 0.1
   maxDiffPixelPercent?: number; // max % diff pixels to pass, default 1.0
 }
@@ -46,6 +50,7 @@ export interface RenderConfig {
   time: Date;
   ambient: boolean;
   timeZone?: string;
+  preview?: PreviewState;
 }
 
 /** Default values */

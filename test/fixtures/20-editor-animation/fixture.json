@@ -1,0 +1,20 @@
+{
+  "name": "Editor, providers and animation",
+  "description": "Flavored dial and photo layouts, clock motion, bounding shapes and animated selection.",
+  "assets": "assets",
+  "wffVersion": 5,
+  "scenarios": [
+    {
+      "name": "dial",
+      "time": "2024-01-15T10:10:30.100Z",
+      "ambient": false,
+      "preview": { "elapsedMs": 2000, "complications": { "1": {"type":"SHORT_TEXT"}, "2": {"type":"SHORT_TEXT"}, "3": {"type":"SHORT_TEXT"} } }
+    },
+    {
+      "name": "photo",
+      "time": "2024-01-15T10:10:30Z",
+      "ambient": false,
+      "preview": { "configuration": { "layout": "photo", "label": false }, "photos": {"album":["green"]} }
+    }
+  ]
+}

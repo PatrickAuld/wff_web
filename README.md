@@ -198,7 +198,7 @@ selects its EMPTY template explicitly. Unsupported types are rejected for active
 The renderer implements the v4 rendering foundation and the v5 additions: text
 spacing/vertical alignment, circular auto-sizing, Font.minSize, stroke joins,
 Group/ComplicationSlot blending, and hierarchical settings/dynamic slots. Slot
-content is rendered only when a matching type is supplied through `complications`.
+content can be supplied through `complications` or the synchronous `resolveProvider(slotId, policy)` callback.
 Provider services are external; the browser does not fetch live Wear OS data.
 Full native parity is not established. See the [v4 coverage matrix](docs/wff-v4-coverage.md)
 and [v5 implementation and limits](docs/wff-v5-coverage.md).
@@ -216,7 +216,20 @@ GIF/WebP animation uses the browser ImageDecoder API. Custom fonts use FontFace;
 font-provider downloads require externally supplied assets. CI installs Chromium and
 runs compilation and integration tests. Native comparison remains a separate gate.
 
+## Preview a face directory
+
+```sh
+pnpm build
+pnpm preview:face --output /tmp/watch-previews --size 480 ../watches/faces/thread-portrait
+```
+
+Add `--validator ./wff-validator.jar --version 4` to reject XML that the native schema rejects before rendering. This exports interactive, rollover and ambient PNGs at a fixed UTC time for each scenario. Each starts five seconds after visibility so wake animations have time to finish. Pass `--scenario FILE` for a different time, configuration, injected data or elapsed time. Use `carouselPreview` for static animation thumbnails. The examples page offers both Pixel Watch 4 sizes and ambient mode.
+
+Slot rendering crops to BoundingBox, BoundingRoundBox, BoundingOval and BoundingArc. Set `complicationOutlineColor` for editor outlines or `onComplicationTap(slotId)` for hit testing. The effective provider policy includes flavor overrides. Supply native screenshot manifests with the same scenario inputs and the capture's actual resolution for pixel comparison.
+
 ## Native watch performance
+
+Use `pnpm perf:preflight` to build a signed, resource-only APK, validate XML and estimate package memory for the exact APK. `pnpm perf:estimate` uses reviewed physical-watch traces to estimate frame time for another revision of the same workload. Commands and prerequisites are in the [device feedback guide](docs/native-performance.md).
 
 Use `pnpm perf:native` to inventory WFF costs, discover the Wear OS renderer,
 capture Perfetto traces and compare repeated native runs. Multi-digit rollover

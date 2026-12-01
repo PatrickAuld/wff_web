@@ -1,4 +1,5 @@
 import { applyFill, applyStroke, renderWeightedStroke } from "./styles.js";
+import { slotBounds } from "./slot-bounds.js";
 import { renderGroup } from "./layout.js";
 import { renderCondition } from "./conditions.js";
 import { applyVariants } from "./variants.js";
@@ -32,6 +33,7 @@ function resolveColorExprs(el: Element, expressionCtx: ExpressionContext): void 
 export interface RenderContext {
   expressionCtx: ExpressionContext;
   ambient: boolean;
+  carouselPreview?: boolean;
   assets: Map<string, ArrayBuffer>;
   elapsedMs: number;
   frameId?: number;
@@ -66,6 +68,7 @@ export async function renderElement(
     if (container) {
       applyGeometry(ctx, el);
       renderCtx.register?.(ctx, el, renderCtx);
+      if (tag === "ComplicationSlot") ctx.clip(slotBounds(el));
     }
     applyBlendMode(ctx, el);
     const tint = el.getAttribute("tintColor"), blend = el.getAttribute("blendMode");

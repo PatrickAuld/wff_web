@@ -37,7 +37,7 @@ export function ease(t: number, interpolation: string, controls?: string): numbe
  * Given control points (x1,y1) and (x2,y2) (with P0=(0,0) and P3=(1,1)),
  * find y for a given x by searching for the parametric t where Bx(t) == x.
  */
-function cubicBezier(x1: number, y1: number, x2: number, y2: number, x: number): number {
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number, x: number): number {
   // Binary search for parametric t where Bx(t) ≈ x
   let lo = 0;
   let hi = 1;

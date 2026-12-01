@@ -37,11 +37,7 @@ existing shape, image, expression, Transform, Variant and text renderers consume
 these fields. Boolean fields become numeric expression booleans. Slot updates
 replace the injected map; dynamically disabled slots do not draw or register hits.
 
-The browser does not resolve DefaultProviderPolicy to a device service, retrieve
-live providers, or implement the Wear OS complication picker/permission lifecycle.
-BoundingOval/BoundingBox/BoundingArc device editor highlights and complication tap
-routing are not implemented by this preview extension. This is injected rendering
-support, not a complete device complication subsystem.
+A preview host can supply `resolveProvider(slotId, policy)` to map the effective DefaultProviderPolicy to reproducible slot data. Explicit injection takes precedence. Slot contents and taps respect the four WFF bounding shapes. Optional editor outlines include outlinePadding. Wear OS owns permission flows and live providers.
 
 ## Text metrics and verification
 
@@ -61,13 +57,9 @@ Run `pnpm build`, `pnpm exec tsc --noEmit`, `pnpm test:unit`, and `pnpm test` fo
 implementation verification. `pnpm test:visual` separately requires actual native
 captures and matching manifests. Missing captures remain a failure.
 
-## Validation status (2026-10-05)
+## Verification
 
-The library bundle, declarations and strict TypeScript check pass. All 206 tests in
-`pnpm test:unit` pass, including v5 layout, configuration, slot scoping/selection,
-reference defaults and native-provenance checks. The 22 v5 browser tests are added
-but unexecuted: this session blocks Chromium process launch and local HTTP binding.
-Native comparison also remains pending the actual Wear OS v5 captures described above.
+The browser suite exercises slot crops, transformed taps, default provider selection, typography and blending in Chromium. The 20 visual fixtures include all 85 concrete XML element names in the published v1–v5 schemas. This check measures fixture breadth. All fixtures pass Google's XML validator and build as signed APKs. See the [preflight and native comparison workflow](native-performance.md). Independent Wear OS reference captures are still required to establish device parity.
 
 ## Official references
 

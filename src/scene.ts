@@ -79,11 +79,12 @@ export function prepareScene(scene: Element, base: ExpressionContext, ambient: b
     const locales = localization?.getAttribute("locales")?.split(/\s+/).map(l => l.replace(/_/g, "-"));
     const zone = localization?.getAttribute("timeZone");
     const calendar = localization?.getAttribute("calendar")?.toLowerCase().replace(/_/g, "-").replace("gregorian", "gregory").replace("ethiopic-amete-alem", "ethioaa");
-    const ctx = context({ ...inherited.sources }, { ...inherited,
+    const scoped = el === scene || localization || el.tagName === "Condition" || el.tagName === "ComplicationSlot";
+    const ctx = scoped ? context({ ...inherited.sources }, { ...inherited,
       locale: locales?.find(l => l === inherited.locale) ?? locales?.[0] ?? inherited.locale,
       timeZone: zone && zone !== "SYNC_TO_DEVICE" ? zone : inherited.timeZone,
       calendar: calendar ?? inherited.calendar,
-    });
+    }) : inherited;
     if (localization) {
       const localized = localizedDataSources(new Date(Number(inherited.sources.UTC_TIMESTAMP)), {}, Boolean(inherited.sources.IS_24_HOUR_MODE), ctx.locale, ctx.timeZone, ctx.calendar);
       for (const [name, value] of Object.entries(localized.sources)) ctx.sources[name] = value;

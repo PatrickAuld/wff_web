@@ -27,7 +27,11 @@
     "test:visual:import-native": "tsx scripts/import-native-reference.ts",
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "perf:native": "python3 scripts/native_performance.py",
-    "test:native": "python3 -m unittest discover -s scripts -p test_native_performance.py"
+    "test:native": "python3 -m unittest discover -s scripts -p test_native_performance.py",
+    "preview:face": "node --import tsx scripts/preview-face.ts",
+    "perf:preflight": "python3 scripts/device_preflight.py",
+    "perf:estimate": "python3 scripts/estimate_native.py",
+    "preview:compare-device": "python3 scripts/capture-preview.py"
   },
   "keywords": [
     "wearos",

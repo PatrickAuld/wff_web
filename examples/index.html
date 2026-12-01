@@ -86,7 +86,7 @@
 </head>
 <body>
   <h1>WFF Web Renderer</h1>
-  <p class="subtitle">WearOS Watch Face Format v4 — official samples rendered to HTML Canvas</p>
+  <p class="subtitle">Wear OS Watch Face Format previews</p>
   <span class="source-link"><a href="https://github.com/android/wear-os-samples/tree/main/WatchFaceFormat" target="_blank">android/wear-os-samples/WatchFaceFormat</a></span>
 
   <div class="controls">
@@ -96,6 +96,10 @@
     <label>Time
       <input type="time" id="time-input" step="1">
     </label>
+    <label>Display
+      <select id="display"><option value="480">Pixel Watch 4 · 45 mm</option><option value="426">Pixel Watch 4 · 41 mm</option></select>
+    </label>
+    <label><input id="ambient" type="checkbox"> Ambient</label>
     <button id="now-btn">Use Current Time</button>
     <div class="spacer"></div>
     <button id="live-btn">Live</button>
@@ -119,7 +123,7 @@
     </div>
     <div class="example">
       <h2>Weather</h2>
-      <p>Digital clock with live weather data: current conditions, hourly forecast icons, and daily forecast. Falls back gracefully when weather is unavailable.</p>
+      <p>Weather availability selects the temperature or the fallback message.</p>
       <canvas id="canvas-weather"></canvas>
     </div>
     <div class="example">
@@ -135,16 +139,7 @@
   </div>
 
   <script type="module">
-    // Load library and expose globally
-    const libSrc = await fetch('../dist/index.js').then(r => r.text());
-    const blob = new Blob(
-      [libSrc.replace(/export\s*\{[^}]*\}/, '') + '\nwindow.renderWatchFace = renderWatchFace;'],
-      { type: 'application/javascript' }
-    );
-    const scriptEl = document.createElement('script');
-    scriptEl.src = URL.createObjectURL(blob);
-    document.head.appendChild(scriptEl);
-    await new Promise(r => scriptEl.onload = r);
+    import { renderWatchFace } from "../dist/index.js";
 
     // -----------------------------------------------------------------------
     // Official WearOS sample XMLs
@@ -490,6 +485,7 @@
       return map;
     }
 
+    const photoAssets = await loadAssets('assets/photos', ['default_image', 'rounded_hexagon']);
     const simpleAnalogAssets = await loadAssets('assets/simple-analog', ['hour', 'minute', 'second']);
 
     // -----------------------------------------------------------------------
@@ -501,8 +497,8 @@
       { canvas: document.getElementById('canvas-simple-digital'), xml: SIMPLE_DIGITAL_XML },
       { canvas: document.getElementById('canvas-flavors'), xml: FLAVORS_XML },
       { canvas: document.getElementById('canvas-weather'), xml: WEATHER_XML },
-      { canvas: document.getElementById('canvas-photos-mask'), xml: PHOTOS_MASK_XML },
-      { canvas: document.getElementById('canvas-photos-multi'), xml: PHOTOS_MULTI_XML },
+      { canvas: document.getElementById('canvas-photos-mask'), xml: PHOTOS_MASK_XML, assets: photoAssets },
+      { canvas: document.getElementById('canvas-photos-multi'), xml: PHOTOS_MULTI_XML, assets: photoAssets },
     ];
 
     const dateInput = document.getElementById('date-input');
@@ -510,7 +506,14 @@
     const nowBtn = document.getElementById('now-btn');
     const liveBtn = document.getElementById('live-btn');
 
-    let live = true;
+    const display = document.getElementById('display');
+    const ambient = document.getElementById('ambient');
+    const sessions = await Promise.all(faces.map(face => renderWatchFace(face.canvas, {
+      xml: face.xml, assets: face.assets, width: Number(display.value), height: Number(display.value),
+      strings: { greeting: 'Hello, world!' },
+    })));
+    let live = false;
+    let generation = 0;
     let liveTimer = null;
 
     function getSelectedTime() {
@@ -521,7 +524,7 @@
 
     function setInputsToNow() {
       const now = new Date();
-      dateInput.value = now.toISOString().slice(0, 10);
+      dateInput.value = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
       const ss = String(now.getSeconds()).padStart(2, '0');
@@ -529,19 +532,22 @@
     }
 
     async function renderAll(time) {
-      for (const { canvas, xml, assets } of faces) {
-        await window.renderWatchFace(canvas, { xml, time, assets });
-      }
+      const size = Number(display.value);
+      await Promise.all(sessions.map(session => session.update({
+        time, width: size, height: size, ambient: ambient.checked,
+      })));
     }
 
     function startLive() {
+      if (live) return;
       live = true;
       liveBtn.classList.add('active');
-      tick();
+      tick(++generation);
     }
 
     function stopLive() {
       live = false;
+      generation++;
       liveBtn.classList.remove('active');
       if (liveTimer) {
         cancelAnimationFrame(liveTimer);
@@ -549,12 +555,12 @@
       }
     }
 
-    async function tick() {
+    async function tick(current) {
       if (!live) return;
       const now = new Date();
       setInputsToNow();
       await renderAll(now);
-      liveTimer = requestAnimationFrame(tick);
+      if (live && current === generation) liveTimer = requestAnimationFrame(() => tick(current));
     }
 
     nowBtn.addEventListener('click', () => {
@@ -568,6 +574,7 @@
       else startLive();
     });
 
+    for (const control of [display, ambient]) control.addEventListener('change', () => renderAll(getSelectedTime()));
     dateInput.addEventListener('input', () => {
       stopLive();
       renderAll(getSelectedTime());

@@ -7,5 +7,6 @@
       "threshold": 0.1,
       "maxDiffPixelPercent": 1.0
     }
-  ]
+  ],
+  "assets": "assets"
 }

@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import type { LoadedFixture, Scenario } from "./types.js";
 
 export interface NativeReference {
+  preview?: Scenario["preview"];
   renderer: "wear-os";
   wffVersion: 4 | 5;
   device: string;
@@ -25,6 +27,7 @@ export function verifyReference(manifest: NativeReference, fixture: LoadedFixtur
   if (manifest.renderer !== "wear-os" || manifest.wffVersion !== version) throw new Error(`Baseline must originate from the native Wear OS v${version} renderer`);
   if (!manifest.device || !manifest.buildFingerprint || !Number.isFinite(Date.parse(manifest.capturedAt))) throw new Error("Native reference lacks capture provenance");
   if (manifest.fixtureSha256 !== fixtureFingerprint(fixture)) throw new Error("Native baseline does not match fixture XML/assets");
+  if (!isDeepStrictEqual(manifest.preview, scenario.preview)) throw new Error("Native preview inputs differ from scenario");
   if (manifest.scenario !== scenario.name || manifest.time !== scenario.time || manifest.ambient !== scenario.ambient || manifest.timeZone !== (scenario.timeZone ?? "UTC")) throw new Error("Native baseline scenario does not match");
   if (manifest.width !== width || manifest.height !== height) throw new Error("Native baseline dimensions do not match");
 }
