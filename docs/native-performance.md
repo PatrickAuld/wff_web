@@ -153,3 +153,27 @@ establish physical-watch performance.
 
 `pnpm test:native` tests evidence rejection, frame calculations, fixture staging
 and static inventory without a device.
+
+## Development without an Android SDK or emulator
+
+Install Python 3 and Pillow (`python3 -m pip install 'Pillow>=10,<14'`). Run the source check directly from a checkout. A Node installation is optional for this step.
+
+```sh
+python3 scripts/source_profile.py faces/thread-portrait --output before.json
+# After editing the same face
+python3 scripts/source_profile.py faces/thread-portrait --baseline before.json --fail-on-growth --output after.json
+```
+
+The JSON identifies each XML field that directly reads a modeled clock or ambient source whose value changes at a fixed UTC transition. It counts a field once per transition, including inactive branches. An expression can produce the same result when an input changes. Implicit clock hands, templates, references and unmodeled sources need browser replay or native evaluation. The report lists unmodeled sources. Asset checks decode every frame of packaged PNG, JPEG, GIF and WebP inputs, including qualified resources, and check literal image resource names. Decoded RGBA totals sum all frames and resource variants. Native peak residency depends on caching and visibility.
+
+Supply `--validator JAR --version 5` for Google's XML schema check with Java alone. The optional strict growth gate fails on any positive metric delta. Review intentional increases against the relevant scenario. Profiles must match for comparisons. Source counts are independent of panel resolution.
+
+For actual preview behavior, build the renderer and replay a persistent browser scene across a second tick, 09:59:59 → 10:00:00, animation settling, ambient entry and an ambient minute:
+
+```sh
+pnpm build
+pnpm exec playwright install chromium
+pnpm preview:face --workload --size 480 --output /tmp/wff-workload faces/thread-portrait
+```
+
+Use 426 for the smaller Pixel Watch 4 or pass another panel size. Each frame reports main-thread Canvas 2D paint calls (including separately labeled offscreen calls), changed RGBA pixels, nontransparent pixels and host-side update duration excluding pixel readback. Counts include overdraw. A black pixel can be opaque. Use `--scenario` to replay a particular configuration, starting time or complication state. The default replay fixes randomness, elapsed time and UTC. Host milliseconds are diagnostic and depend on browser, host and instrumentation. Use `--budget path/to/workload-budget.json` to gate frame metrics with inclusive integer ranges, e.g. `{"rollover":{"paintCalls":[1,100],"changedPixels":[1,20000]}}`. CI saves both reports for every fixture. Confirm native first-frame success, frame pacing and power on the target watch.

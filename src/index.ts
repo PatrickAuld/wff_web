@@ -118,6 +118,7 @@ export async function renderWatchFace(canvas: HTMLCanvasElement, initial: Render
     const elapsed = options.elapsedMs ?? realElapsed - pausedMs;
     const time = options.time ? new Date(options.time.getTime() + (options.animate && options.elapsedMs === undefined ? Math.max(0, elapsed - timeAnchorElapsed) : 0)) : new Date();
     const expressionCtx = localizedDataSources(time, config.values, options.is24Hour, options.locale, options.timeZone, options.calendar);
+    expressionCtx.sources.IS_AMBIENT = Number(options.ambient ?? false);
     expressionCtx.currency = options.currency; expressionCtx.strings = stringsFromAssets(options); expressionCtx.random = options.random;
     const injected = typeof options.dataSources === "function" ? options.dataSources(time) : options.dataSources;
     for (const [key, value] of Object.entries(injected ?? {})) expressionCtx.sources[key] = typeof value === "boolean" ? Number(value) : value;

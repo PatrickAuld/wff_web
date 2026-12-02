@@ -30,6 +30,7 @@
     "test:native": "python3 -m unittest discover -s scripts -p test_native_performance.py",
     "preview:face": "node --import tsx scripts/preview-face.ts",
     "perf:preflight": "python3 scripts/device_preflight.py",
+    "perf:source": "python3 scripts/source_profile.py",
     "perf:estimate": "python3 scripts/estimate_native.py",
     "preview:compare-device": "python3 scripts/capture-preview.py"
   },

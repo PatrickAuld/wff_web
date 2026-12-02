@@ -240,3 +240,5 @@ Browser frame times do not measure watch performance or battery use.
 ## License
 
 ISC
+
+For emulator-free performance checks, use `pnpm perf:source` to validate face assets and compare source workloads, and `pnpm preview:face --workload` to replay rollover and ambient transitions. [Setup, commands and metric definitions](docs/native-performance.md#development-without-an-android-sdk-or-emulator).

@@ -1,0 +1,6 @@
+{
+  "subsecond": { "changedPixels": [0, 0], "paintCalls": [1, 4] },
+  "rollover": { "changedPixels": [1, 20000] },
+  "ambient-entry": { "changedPixels": [10000, 230400] },
+  "ambient-minute": { "changedPixels": [1, 20000] }
+}

@@ -21,6 +21,24 @@ jobs:
       - run: pnpm exec tsc --noEmit
       - run: pnpm test
       - run: pnpm test:native
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Profile source assets and replay browser workloads without Android
+        run: |
+          python3 -m pip install 'Pillow>=10,<14'
+          python3 -m unittest discover -s scripts -p test_source_profile.py
+          mkdir -p "$RUNNER_TEMP/workloads/source"
+          for face in test/fixtures/*; do
+            python3 scripts/source_profile.py "$face" --output "$RUNNER_TEMP/workloads/source/$(basename "$face").json"
+          done
+          pnpm preview:face --workload --output "$RUNNER_TEMP/workloads/browser" test/fixtures/*
+          pnpm preview:face --workload --budget test/fixtures/04-ambient-mode/workload-budget.json --output "$RUNNER_TEMP/workloads/browser" test/fixtures/04-ambient-mode
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-free-workloads
+          path: ${{ runner.temp }}/workloads
       - run: pnpm test:visual:export-snapshots
       - name: Validate and package native comparison fixtures
         shell: bash

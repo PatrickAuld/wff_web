@@ -1,6 +1,7 @@
 import { chromium, type Browser, type Page } from "playwright";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { replayWorkload, type WorkloadFrame } from "./workload.js";
 import type { RenderConfig } from "./types.js";
 
 
@@ -15,14 +16,16 @@ export class CanvasRenderer {
   private librarySource: string | null = null;
 
   async init(): Promise<void> {
-    this.browser = await chromium.launch({ headless: true });
+    this.browser = await chromium.launch({ headless: true, executablePath: process.env.WFF_CHROMIUM });
     this.htmlContent = await readFile(HARNESS_HTML_PATH, "utf-8");
     // Read the compiled library to inject as a string
     const distPath = resolve(import.meta.dirname, "../../dist/index.js");
     this.librarySource = await readFile(distPath, "utf-8");
   }
 
-  async render(config: RenderConfig): Promise<Buffer> {
+  async render(config: RenderConfig): Promise<Buffer>;
+  async render(config: RenderConfig, workload: true): Promise<WorkloadFrame[]>;
+  async render(config: RenderConfig, workload = false): Promise<Buffer | WorkloadFrame[]> {
     if (!this.browser || !this.htmlContent || !this.librarySource) {
       throw new Error("CanvasRenderer not initialized. Call init() first.");
     }
@@ -46,7 +49,7 @@ export class CanvasRenderer {
           assetsEntries,
           timeIso,
           ambient,
-          width, height, timeZone, preview,
+          width, height, timeZone, preview, workload,
         }) => {
           const canvas = document.getElementById(
             "watchface"
@@ -68,6 +71,7 @@ export class CanvasRenderer {
           if (!Number.isFinite(elapsed) || elapsed < 0) throw Error("Invalid scenario elapsedMs");
           const result = await (window as any).renderWatchFace(canvas, {
             ...preview,
+            ...(workload ? { random() { return 0.5; } } : {}),
             xml,
             assets,
             elapsedMs: 0, time: new Date(Date.parse(timeIso) - elapsed),
@@ -75,10 +79,11 @@ export class CanvasRenderer {
           });
 
           if (elapsed) await result.update({ elapsedMs: elapsed, time: new Date(timeIso) });
+          if (workload) { (window as any).workloadFace = result; return ""; }
           return canvas.toDataURL("image/png");
         },
         {
-          xml: config.watchfaceXml,
+          workload, xml: config.watchfaceXml,
           assetsEntries: Array.from(config.assets.entries()).map(
             ([name, buf]) => [name, buf.toString("base64")]
           ),
@@ -86,6 +91,8 @@ export class CanvasRenderer {
           ambient: config.ambient, width: config.width, height: config.height, timeZone: config.timeZone ?? "UTC", preview: config.preview,
         }
       );
+
+      if (workload) return await page.evaluate(replayWorkload, { start: config.time.getTime(), elapsed: config.preview?.elapsedMs ?? 0, ambient: config.ambient });
 
       // Convert data URL to Buffer
       const base64Data = dataUrl.replace(/^data:image\/png;base64,/, "");
